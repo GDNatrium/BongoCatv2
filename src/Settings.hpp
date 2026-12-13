@@ -27,26 +27,13 @@ private:
     Label* addMenuOption(std::string title, std::string current, Button* button, std::function<void()> deleteCallback);
 };
 
-class BongoSFXBrowser : public SFXBrowser, public SFXBrowserDelegate {
+class BongoSFXBrowser : public SFXBrowserDelegate {
 public:
-    static BongoSFXBrowser* create(int id, int customID) {
-       auto ret = new BongoSFXBrowser();
-
-        if (ret->init(id, customID)) {
-            ret->m_delegate = ret;
-            ret->autorelease();
-            return ret;
-        }
-
-        delete ret;
-        return nullptr; 
-    }
-
 	void sfxBrowserClosed(SFXBrowser* browser) override {
         auto settings = CCDirector::sharedDirector()->getRunningScene()->getChildByType<Settings>();
         if(!settings) return;
 
-        auto id = getSelectedCellIdx();
+        auto id = browser->getSelectedCellIdx();
         auto currentText = id == 0 ? "None" : fmt::format("ID: {}", id);
         settings->m_sfxLabel->setText(currentText);
 

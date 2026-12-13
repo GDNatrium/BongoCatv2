@@ -60,7 +60,9 @@ ScrollLayer* Settings::createScroll() {
     sfxSpr->setScale(0.6);
     auto sfxBtn = Button::createWithNode(sfxSpr, [](auto*) {
         auto id = Mod::get()->getSavedValue<int>("bongoSFX", 0);
-        BongoSFXBrowser::create(id, 0)->show();
+        auto browser = SFXBrowser::create(id, 0);
+        browser->m_delegate = new BongoSFXBrowser();
+        browser->show();
     }); 
     m_sfxLabel = addMenuOption("Bongo SFX", currentText, sfxBtn, [this]() {
         m_sfxLabel->setText("None");
