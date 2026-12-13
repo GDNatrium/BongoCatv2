@@ -1,6 +1,17 @@
-## 2.0.1
-- <cy>Upated</c> keyboard input during levels to bongo again.
-- <cr>Fixed</c> crash when launching the game with unhandled sprite IDs saved.
+# 3.0.0
+- <cg>Added</c> Geometry Dash 2.209 Support.
+- <cg>Added</c> new customizable: Backgrounds.
+- <cg>Added</c> 3 new cat designs.
+- <cg>Added</c> 2 new hats.
+- <cg>Added</c> 2 new decos.
+- <cg>Added</c> customizable bongo sfx.
+- <cg>Added</c> milestone particles.
+- <cg>Added</c> a scrollbar to menus.
+- <cg>Added</c> page buttons to customization menu.
+- <cg>Added</c> custume randomizer.
+- <cg>Added</c> option to hide counter.
+- <cg>Reworked</c> the settings menu.
+- <cr>Fixed</c> some fonts overflowing.
 
 # 2.0.0
 - <cg>Added</c> Geode v5 Support.
@@ -13,6 +24,10 @@
 - <cr>Fixed</c> popups appearing behind others (Thanks Geode v5).
 - <cr>Fixed</c> paws getting stuck on scroll layers.
 - <cr>Removed</c> the unlock system. This means all items are now unlocked by default. This decision was made to remove a lot of bloat from the project, ensuring more content can get added more easily in the future.
+
+## 2.0.1
+- <cy>Upated</c> keyboard input during levels to bongo again.
+- <cr>Fixed</c> crash when launching the game with unhandled sprite IDs saved.
 
 # 1.3.0
 - <cg>Added</c> new items.

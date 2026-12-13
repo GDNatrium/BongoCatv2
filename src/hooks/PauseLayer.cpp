@@ -8,18 +8,16 @@ class $modify(PauseLayer) {
 	void onEdit(CCObject * sender) {
 		PauseLayer::onEdit(sender);
 
-		auto cat = OverlayManager::get()->getChildByType<BongoCat>(0);
-		if (!cat) return;
-
-		cat->setVisible(true);
+		if(auto cat = BongoCat::get()) {
+			cat->setVisible(true);
+		}
 	}
 
 	void onQuit(CCObject* sender) {
 		PauseLayer::onQuit(sender);
 
-		auto cat = OverlayManager::get()->getChildByType<BongoCat>(0);
-		if (!cat) return;
-
-		cat->setVisible(true);
+		if(auto cat = BongoCat::get()) {
+			cat->setVisible(true);
+		}
 	}
 };

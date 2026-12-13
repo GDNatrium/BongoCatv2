@@ -5,9 +5,9 @@
 using namespace geode::prelude;
 
 $on_game(TexturesLoaded) {
-    BongoCat::create()->show();
+    BongoCat::create();
 }
 
-$execute{
-	(void)Mod::get()->registerCustomSettingType("open-menu", &BongoSettings::parse);
+$execute {
+    (void)Mod::get()->registerCustomSettingType("open-menu", &BongoSettings::parse);
 }

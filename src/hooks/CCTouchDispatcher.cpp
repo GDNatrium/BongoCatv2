@@ -8,18 +8,16 @@ class $modify(CCTouchDispatcher) {
     void touchesBegan(CCSet * touches, CCEvent * event) {
         CCTouchDispatcher::touchesBegan(touches, event);
 
-        auto cat = OverlayManager::get()->getChildByType<BongoCat>(0);
-        if (!cat) return;
-
-        cat->bongo();
+        if(auto cat = BongoCat::get()) {
+            cat->bongo();
+        }
     }
 
     void touchesEnded(CCSet * touches, CCEvent * event) {
         CCTouchDispatcher::touchesEnded(touches, event);
 
-        auto cat = OverlayManager::get()->getChildByType<BongoCat>(0);
-        if (!cat) return;
-
-        cat->stopBongo();
+        if(auto cat = BongoCat::get()) {
+            cat->stopBongo();
+        }
     }
 };

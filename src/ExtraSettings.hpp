@@ -1,51 +1,86 @@
 #pragma once
 
 #include <Geode/Geode.hpp>
-#include "BongoCatSettings.hpp"
+#include "Settings.hpp"
 
 using namespace geode::prelude;
 
-class BongoSettings : public SettingBaseValue<int> {
+class BongoSettings : public SettingV3 {
 public:
-	static Result<std::shared_ptr<SettingV3>> parse(std::string const&, std::string const&, matjson::Value const&) {
-		return Ok(std::make_shared<BongoSettings>());
-	};
-	SettingNode* createNode(float width) override;
+    static Result<std::shared_ptr<SettingV3>> parse(std::string const& key, std::string const& modID, matjson::Value const& json) {
+        auto res = std::make_shared<BongoSettings>();
+        auto root = checkJson(json, "BongoSettings");
+
+        res->init(key, modID, root);
+        res->parseNameAndDescription(root);
+        res->parseEnableIf(root);
+
+        root.checkUnknownKeys();
+        return root.ok(std::static_pointer_cast<SettingV3>(res));
+    }
+
+    bool load(matjson::Value const& json) override {
+        return true;
+    }
+    bool save(matjson::Value& json) const override {
+        return true;
+    }
+
+    bool isDefaultValue() const override {
+        return true;
+    }
+    void reset() override {}
+
+    SettingNodeV3* createNode(float width) override;
 };
 
-class ExtraBongoSettingNode : public SettingValueNode<BongoSettings> {
+class BongoSettingsNode : public SettingNodeV3 {
 protected:
-	bool init(std::shared_ptr<BongoSettings>& setting, float width) {
-		if (!SettingValueNodeV3::init(setting, width)) return false;
+    ButtonSprite* m_buttonSprite;
+    Button* m_button;
 
-		this->setContentSize({ width, 40.f });
+    bool init(std::shared_ptr<BongoSettings> setting, float width) {
+        if (!SettingNodeV3::init(setting, width)) return false;
 
-		auto sprite = ButtonSprite::create("Open Settings", 0, false, "bigFont.fnt", "GJ_button_04.png", 24.5f, 0.4f);
-		auto btn = CCMenuItemSpriteExtra::create(sprite, this, menu_selector(ExtraBongoSettingNode::onOpen));
-		auto menu = CCMenu::create();
-		menu->setPosition({ width / 2, 20.f });
-		menu->addChild(btn);
-		this->addChild(menu);
+        m_buttonSprite = ButtonSprite::create("Open", "goldFont.fnt", "GJ_button_05.png", .8f);
+        m_buttonSprite->setScale(.7f);
+		m_button = Button::createWithNode(m_buttonSprite, [this](auto*) {
+			Settings::create(nullptr)->show();
+		});
+        this->getButtonMenu()->addChildAtPosition(m_button, Anchor::Center);
+        this->getButtonMenu()->setContentWidth(60);
+        this->getButtonMenu()->updateLayout();
 
-		return true;
-	}
+        this->updateState(nullptr);
 
-	void onOpen(CCObject*) {
-		BongoCatSettings::create()->show();
-	}
+        return true;
+    }
+
+    void onCommit() override {}
+    void onResetToDefault() override {}
 
 public:
-	static ExtraBongoSettingNode* create(std::shared_ptr<BongoSettings> value, float width) {
-		auto ret = new ExtraBongoSettingNode();
-		if (ret && ret->init(value, width)) {
-			ret->autorelease();
-			return ret;
-		}
-		CC_SAFE_DELETE(ret);
-		return nullptr;
-	}
+    static BongoSettingsNode* create(std::shared_ptr<BongoSettings> setting, float width) {
+        auto ret = new BongoSettingsNode();
+        if (ret->init(setting, width)) {
+            ret->autorelease();
+            return ret;
+        }
+        delete ret;
+        return nullptr;
+    }
+
+    bool hasUncommittedChanges() const override {
+        return false;
+    }
+    bool hasNonDefaultValue() const override {
+        return false;
+    }
 };
 
-SettingNode* BongoSettings::createNode(float width) {
-	return ExtraBongoSettingNode::create(std::static_pointer_cast<BongoSettings>(shared_from_this()), width);
+SettingNodeV3* BongoSettings::createNode(float width) {
+    return BongoSettingsNode::create(
+        std::static_pointer_cast<BongoSettings>(shared_from_this()),
+        width
+    );
 }

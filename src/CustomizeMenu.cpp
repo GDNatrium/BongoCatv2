@@ -1,6 +1,6 @@
 #include "CustomizeMenu.hpp"
-#include "Customization.hpp"
-#include "BongoCatSettings.hpp"
+#include "Settings.hpp"
+#include <Geode/ui/Toggler.hpp>
 
 CustomizeMenu* CustomizeMenu::create(BongoCat* cat) {
     auto ret = new CustomizeMenu();
@@ -19,178 +19,222 @@ bool CustomizeMenu::init() {
 
     this->setTitle("Bongo Cat Customization");
 
-    m_scrollLayer = CustomizeMenu::createScrollLayer();
-    m_scrollLayer->moveToTop();
-    m_mainLayer->addChildAtPosition(m_scrollLayer, Anchor::Center, { -m_scrollLayer->getContentWidth() / 2 + 10, -m_scrollLayer->getContentHeight() / 2 - 13 });
+    auto menu = m_mainLayer->getChildByType<CCMenu>();
+
+    rebuildScroll(Pages::Cats);
+
+    auto bg = CCLayerColor::create(ccc4(0,0,0,50), 300, 200);
+    bg->ignoreAnchorPointForPosition(false);
+    m_mainLayer->addChildAtPosition(bg, Anchor::Center, ccp(0, -13));
 
     auto borders = ListBorders::create();
-    borders->setContentSize(m_scrollLayer->getContentSize());
-    borders->setZOrder(1);
+    borders->setContentSize({300, 200});
+    borders->setZOrder(2);
     m_mainLayer->addChildAtPosition(borders, Anchor::Center, ccp(0, -13));
 
-    auto prevPageSpr = CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
-    auto prevPageBtn = CCMenuItemSpriteExtra::create(prevPageSpr, this, menu_selector(CustomizeMenu::onChangePage));
-    prevPageBtn->setTag(-1);
-    m_mainLayer->getChildByType<CCMenu>(0)->addChildAtPosition(prevPageBtn, Anchor::Left, ccp(-30, 0));
+    auto pageMenu = CCMenu::create();
+    pageMenu->setLayout(RowLayout::create()
+        ->setGap(15)
+        ->setAutoScale(false)
+    );
+
+    for(int i = 0; i < m_designs.size(); i++) {
+        auto toggler = Toggler::createWithSpriteFrameNames(
+            "gj_navDotBtn_off_001.png",
+            "gj_navDotBtn_on_001.png",
+            [this, i, pageMenu](auto* sender, auto isToggled) {
+                auto children = pageMenu->getChildrenExt<Toggler>();
+
+                for(auto btn : children) {
+                    btn->setToggled(btn->getTag() == i);
+                }
+
+                m_page = static_cast<Pages>(i);
+                rebuildScroll(m_page);
+            }
+        );
+
+        toggler->setTag(i);
+        if(i == static_cast<int>(m_page)) toggler->setToggled(true);
+
+        pageMenu->addChild(toggler);
+    }
+    pageMenu->updateLayout();
+    m_mainLayer->addChildAtPosition(pageMenu, Anchor::Bottom, ccp(0, -15));
+
+    menu->addChildAtPosition(Button::createWithSpriteFrameName("GJ_arrow_01_001.png", [this, pageMenu](auto*) {
+        m_page = static_cast<Pages>((static_cast<int>(m_page) + m_designs.size() - 1) % m_designs.size());
+
+        auto children = pageMenu->getChildrenExt<Toggler>();
+        for(auto btn : children) btn->setToggled(btn->getTag() == static_cast<int>(m_page));
+
+        rebuildScroll(m_page);
+    }), Anchor::Left, ccp(-30, 0));
 
     auto nextPageSpr = CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
     nextPageSpr->setFlipX(true);
-    auto nextPageBtn = CCMenuItemSpriteExtra::create(nextPageSpr, this, menu_selector(CustomizeMenu::onChangePage));
-    nextPageBtn->setTag(1);
-    m_mainLayer->getChildByType<CCMenu>(0)->addChildAtPosition(nextPageBtn, Anchor::Right, ccp(30, 0));
+    menu->addChildAtPosition(Button::createWithNode(nextPageSpr, [this, pageMenu](auto*) {
+        m_page = static_cast<Pages>((static_cast<int>(m_page) + 1) % m_designs.size());
 
-    auto settingsSpr = CCSprite::createWithSpriteFrameName("GJ_optionsBtn02_001.png");
-    auto settingsBtn = CCMenuItemSpriteExtra::create(settingsSpr, this, menu_selector(CustomizeMenu::onSettings));
-    m_mainLayer->getChildByType<CCMenu>(0)->addChildAtPosition(settingsBtn, Anchor::TopRight, ccp(-5, -5));
+        auto children = pageMenu->getChildrenExt<Toggler>();
+        for(auto btn : children) btn->setToggled(btn->getTag() == static_cast<int>(m_page));
+
+        rebuildScroll(m_page);
+    }), Anchor::Right, ccp(30, 0));
+
+    menu->addChildAtPosition(Button::createWithSpriteFrameName("GJ_optionsBtn02_001.png", [this](auto*) {
+        Settings::create(m_cat)->show();
+    }), Anchor::TopRight, ccp(-5, -5));
+
+    auto randomSpr = CircleButtonSprite::createWithSpriteFrameName("particle_295_001.png");
+    randomSpr->setScale(0.75);
+    menu->addChildAtPosition(Button::createWithNode(randomSpr, [this](auto*) {
+        auto catID = random::generate<int>(0, m_catDesigns.size());
+        auto hatID = random::generate<int>(0, m_hatDesigns.size());
+        auto decoID = random::generate<int>(0, m_decoDesigns.size());
+        auto bgID = random::generate<int>(0, m_bgDesigns.size());
+
+        Mod::get()->setSavedValue<int>("cat", catID + 1);
+        m_cat->setCatSpr(fmt::format("cat{}_2.png"_spr, catID).c_str());
+
+        Mod::get()->setSavedValue<int>("hat", hatID + 1);
+        m_cat->setHatVisible(hatID != 0);
+        m_cat->setHatSpr(fmt::format("hat{}.png"_spr, hatID).c_str());
+
+        Mod::get()->setSavedValue<int>("deco", decoID + 1);
+        m_cat->setDecoVisible(decoID != 0);
+        m_cat->setDecoSpr(fmt::format("deco{}.png"_spr, decoID).c_str());
+
+        Mod::get()->setSavedValue<int>("background", bgID + 1);
+        m_cat->setBGVisible(bgID != 0);
+        m_cat->setBGSpr(fmt::format("bg{}.png"_spr, bgID).c_str());
+        m_cat->getBGLabel()->setVisible(bgID == 2);
+    }), Anchor::BottomLeft, ccp(5, 5));
 
     return true;
 }
 
-ScrollLayer* CustomizeMenu::createScrollLayer() {
-    std::vector<Customization::Customs> items;
-    std::string titleTxt;
+ScrollLayer* CustomizeMenu::createScroll(Pages page) {
+    auto items = m_designs[static_cast<int>(page)];
 
-    switch (m_page) {
-    case 1:
-        items = Customization::HATS;
-        titleTxt = "Hats";
-        break;
-    case 2:
-        items = Customization::DECOS;
-        titleTxt = "Decos";
-        break;
-    default:
-        items = Customization::CATS;
-        titleTxt = "Cats";
-    };
-
-    auto scrollLayer = ScrollLayer::create({ 300, 200 });
-
-    scrollLayer->m_contentLayer->setLayout(
+    auto scroll = ScrollLayer::create({ 295, 195 });
+    scroll->m_contentLayer->setLayout(
         ColumnLayout::create()
-        ->setGap(5)
         ->setAxisReverse(true)
         ->setAxisAlignment(AxisAlignment::End)
-        ->setAutoGrowAxis(scrollLayer->getContentHeight())
+        ->setAutoGrowAxis(scroll->getContentHeight())
+        ->setAutoScale(false)
+        ->setPadding({0, 5, 0, 10})
     );
 
-    RowLayout* layout = RowLayout::create();
-    layout->setGap(3);
-    layout->setAutoScale(false);
-    layout->setGrowCrossAxis(true);
-    layout->setCrossAxisOverflow(true);
-
-    auto offSetNodeStart = CCScale9Sprite::create("square02_small.png");
-    offSetNodeStart->setOpacity(0);
-    offSetNodeStart->setContentSize({ 280, 5 });
-    scrollLayer->m_contentLayer->addChildAtPosition(offSetNodeStart, Anchor::Center);
-
-    int rowAmount = (items.size() + 3 - 1) / 3;
-    float nodeHeight = rowAmount * 90 + 25;
-
-    auto catSettingsNode = CCScale9Sprite::create("square02_small.png");
-    catSettingsNode->setOpacity(50);
-    catSettingsNode->setContentSize({ 280, nodeHeight });
-    scrollLayer->m_contentLayer->addChildAtPosition(catSettingsNode, Anchor::Center);
-
-    auto title = CCLabelBMFont::create(titleTxt.c_str(), "bigFont.fnt");
+    auto title = Label::create(items.title, "bigFont.fnt");
     title->setScale(0.6);
-    catSettingsNode->addChildAtPosition(title, Anchor::Top, ccp(0, -15));
+    scroll->m_contentLayer->addChild(title);
 
-    RowLayout* mainLayout = RowLayout::create();
-    mainLayout->setGap(15);
-    mainLayout->setAutoScale(false);
-    mainLayout->setGrowCrossAxis(true);
-    mainLayout->setCrossAxisOverflow(true);
+    auto menu = CCMenu::create();
+    menu->setLayout(
+        RowLayout::create()
+        ->setGap(15)
+        ->setAutoScale(false)
+        ->setGrowCrossAxis(true)
+        ->setCrossAxisOverflow(true)
+    );
+    menu->setContentWidth(scroll->getContentWidth());
+    scroll->m_contentLayer->addChild(menu);
 
-    auto catMenu = CCMenu::create();
-    catMenu->setContentSize({ 280, catSettingsNode->getContentHeight() - 30 });
-    catMenu->setLayout(mainLayout);
-    catMenu->setAnchorPoint(ccp(0.5, 1));
-    catSettingsNode->addChildAtPosition(catMenu, Anchor::Top, ccp(0, -30));
 
-    for (int i = 0; i < items.size(); ++i) {
-        auto bg = CCScale9Sprite::create("square02_small.png");
+    for(int i = 0; i < items.designs.size(); i++) {
+        auto design = items.designs[i];
+
+        auto bg = NineSlice::create("square02_small.png");
         bg->setOpacity(50);
         bg->setContentSize({ 75, 75 });
-        catMenu->addChild(bg);
+        menu->addChild(bg);
 
-        auto item = CCSprite::createWithSpriteFrameName(items[i].spriteName);
+        auto sprName = fmt::format("cat{}_2.png"_spr, i + 1);
+        if(m_page == Pages::Hats) sprName = fmt::format("hat{}.png"_spr, i);
+        if(m_page == Pages::Decos) sprName = fmt::format("deco{}.png"_spr, i);
+        if(m_page == Pages::BGs) {
+            sprName = fmt::format("bg{}.png"_spr, i);
+            if(i == 2) {
+                auto input = TextInput::create(70, "Text", "gjFont39.fnt");
+                input->setZOrder(10);
+                input->setScale(0.725);
+                input->setSkewY(-4);
+                input->setSkewX(4);
 
-        auto itemBtn = CCMenuItemSpriteExtra::create(item, this, menu_selector(CustomizeMenu::onChangeItem));
-        itemBtn->setTag(i + 1);
+                auto current = Mod::get()->getSavedValue<std::string>("text", "");
+                if(!current.empty()) input->setString(current);
+                input->getBGSprite()->setVisible(false);
+                input->setTextColor(ccc4(255,0,0,255));
+                input->setCallback([this](std::string text) {
+                    Mod::get()->setSavedValue<std::string>("text", text);
+                    m_cat->getBGLabel()->setText(text);
+                });
 
-        if (m_page != 0) {
-            auto defaultSpr = CCSprite::createWithSpriteFrameName("locked.png"_spr);
-            defaultSpr->setZOrder(-1);
-            itemBtn->addChildAtPosition(defaultSpr, Anchor::Center);
+                bg->addChildAtPosition(input, Anchor::TopRight, ccp(-30, -13));
+            }
         }
 
-        auto name = CCLabelBMFont::create(items[i].name.c_str(), "goldFont.fnt");
-        name->limitLabelWidth(55, 0.5, 0.1);
+        auto spr = CCSprite::createWithSpriteFrameName(sprName.c_str());
+        auto btn = Button::createWithNode(spr, [this, i, design](auto* sender) {
+            if(m_page == Pages::Cats) {
+                Mod::get()->setSavedValue<int>("cat", i + 1);
+                m_cat->setCatSpr(fmt::format("cat{}_2.png"_spr, i).c_str());
+            }
+
+            if(m_page == Pages::Hats) {
+                Mod::get()->setSavedValue<int>("hat", i + 1);
+                m_cat->setHatVisible(i != 0);
+                m_cat->setHatSpr(fmt::format("hat{}.png"_spr, i).c_str());
+            }
+
+            if(m_page == Pages::Decos) {
+                Mod::get()->setSavedValue<int>("deco", i + 1);
+                m_cat->setDecoVisible(i != 0);
+                m_cat->setDecoSpr(fmt::format("deco{}.png"_spr, i).c_str());
+            }
+
+            if(m_page == Pages::BGs) {
+                Mod::get()->setSavedValue<int>("background", i + 1);
+                m_cat->setBGVisible(i != 0);
+                m_cat->setBGSpr(fmt::format("bg{}.png"_spr, i).c_str());
+                m_cat->getBGLabel()->setVisible(i == 2);
+            }
+        });
+
+        if(page != Pages::Cats) {
+            auto defaultSpr = CCSprite::createWithSpriteFrameName("locked.png"_spr);
+            defaultSpr->setZOrder(-1);
+            btn->addChildAtPosition(defaultSpr, Anchor::Center);
+
+            if(i == 0) spr->setVisible(false);
+        }
+
+        auto name = Label::create(design, "goldFont.fnt");
+        name->setLimitLabelWidth(55, 0.5, 0.1);
         bg->addChildAtPosition(name, Anchor::Bottom, ccp(0, 15));
 
-        auto itemMenu = CCMenu::create();
-        itemMenu->setContentSize(bg->getContentSize());
-        bg->addChildAtPosition(itemMenu, Anchor::Center);
-        itemMenu->addChildAtPosition(itemBtn, Anchor::Center);
+        bg->addChildAtPosition(btn, Anchor::Center);
     }
 
-    catMenu->updateLayout();
+    menu->updateLayout();
 
-    auto offSetNodeEnd = CCScale9Sprite::create("square02_small.png");
-    offSetNodeEnd->setOpacity(0);
-    offSetNodeEnd->setContentSize({ 280, 5 });
-    scrollLayer->m_contentLayer->addChildAtPosition(offSetNodeEnd, Anchor::Center);
+    scroll->m_contentLayer->updateLayout();
+    scroll->scrollToTop();
 
-    scrollLayer->m_contentLayer->updateLayout();
-
-    return scrollLayer;
+    return scroll;
 }
 
-void CustomizeMenu::onChangeItem(CCObject* sender) {
-    auto tag = sender->getTag() - 1;
+void CustomizeMenu::rebuildScroll(Pages page) {
+    if(auto scroll = m_mainLayer->getChildByType<ScrollLayer>()) scroll->removeFromParentAndCleanup(true);
+    if(auto scrollbar = m_mainLayer->getChildByType<Scrollbar>()) scrollbar->removeFromParentAndCleanup(true);
 
-    std::vector<Customization::Customs> items;
-    CCSprite* catPart;
+    auto scroll = createScroll(page);
+    scroll->setZOrder(1);
+    m_mainLayer->addChildAtPosition(scroll, Anchor::Center, { 0, -13 });
 
-    switch (m_page) {
-    case 1:
-        items = Customization::HATS;
-        catPart = m_cat->m_hatSpr;
-        Mod::get()->setSavedValue<int>("hat", tag + 1);
-        break;
-    case 2:
-        items = Customization::DECOS;
-        catPart = m_cat->m_decoSpr;
-        Mod::get()->setSavedValue<int>("deco", tag + 1);
-        break;
-    default:
-        items = Customization::CATS;
-        catPart = m_cat->m_catSpr;
-        Mod::get()->setSavedValue<int>("cat", tag + 1);
-    };
-
-    if (tag == 0 && m_page != 0) {
-        catPart->setVisible(false);
-    }
-    else {
-        catPart->setVisible(true);
-        auto frame = CCSpriteFrameCache::sharedSpriteFrameCache()->spriteFrameByName(items[tag].spriteName);
-        catPart->setDisplayFrame(frame);
-    }
-}
-
-void CustomizeMenu::onChangePage(CCObject* sender) {
-    m_page = (m_page + sender->getTag() + 3) % 3;
-
-    m_scrollLayer->removeFromParentAndCleanup(true);
-
-    m_scrollLayer = createScrollLayer();
-    m_scrollLayer->moveToTop();
-    m_mainLayer->addChildAtPosition(m_scrollLayer, Anchor::Center, { -m_scrollLayer->getContentWidth() / 2 + 10, -m_scrollLayer->getContentHeight() / 2 - 13 });
-}
-
-void CustomizeMenu::onSettings(CCObject* sender) {
-    BongoCatSettings::create()->show();
+    auto bar = Scrollbar::create(scroll);
+    bar->setZOrder(1);
+    m_mainLayer->addChildAtPosition(bar, Anchor::Center, { scroll->getContentWidth() / 2 - 5, -13 });
 }
