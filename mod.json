@@ -11,6 +11,9 @@
 	"version": "v3.0.0",
 	"developer": "Natrium",
 	"description": "Bongo Cat in GD",
+	"links": {
+		"source": "https://github.com/GDNatrium/BongoCatv2"
+	},
 	"resources": {
 		"spritesheets": {
 			"CatSheet": [ "resources/cats/*.png" ],
