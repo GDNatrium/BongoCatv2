@@ -22,6 +22,7 @@ bool BongoCat::init() {
 	if(auto cat = BongoCat::get()) cat->removeFromParentAndCleanup(true);
 
 	auto winSize = CCDirector::sharedDirector()->getWinSize();
+	m_tempWinSize = winSize;
 
 	this->addEventListener(KeyboardInputEvent(), [this](KeyboardInputData& event) {
 		// arrow keys for some reason all emit -1 along their normal code, so skipping these
@@ -49,6 +50,7 @@ bool BongoCat::init() {
 	this->setScale(scale);
 	this->setPosition(posX, posY);
 
+	checkScreenBounds();
 
 	auto boxTexture = fmt::format("GJ_square{:02d}.png", bg);
 	m_box = CCScale9Sprite::create(boxTexture.c_str());
@@ -272,4 +274,22 @@ void BongoCat::setBoxVisible(bool visible) {
 	this->getChildByID("box-shadow"_spr)->setVisible(visible);
 	this->getChildByID("settings-menu"_spr)->setVisible(visible);
 	this->getChildByID("counter"_spr)->setVisible(visible);
+}
+
+// in an ideal world this would account for resizes from the window resize mod but i dont think its worth the effort 
+void BongoCat::checkScreenBounds() {
+	auto winSize = CCDirector::sharedDirector()->getWinSize();
+	auto pos = this->getPosition();
+
+	if(winSize.width <= 0 || winSize.height <= 0) return;
+
+	auto relX = std::clamp(pos.x / m_tempWinSize.width, 0.f, 1.f);
+	auto relY = std::clamp(pos.y / m_tempWinSize.height, 0.f, 1.f);
+
+	this->setPosition(relX * winSize.width, relY * winSize.height);
+
+	m_tempWinSize = winSize;
+
+	Mod::get()->setSavedValue<float>("posX", this->getPositionX());
+    Mod::get()->setSavedValue<float>("posY", this->getPositionY());
 }

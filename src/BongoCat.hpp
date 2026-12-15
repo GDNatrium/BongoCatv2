@@ -15,6 +15,8 @@ public:
 	static BongoCat* create();
 	static BongoCat* get();
 
+	void checkScreenBounds();
+
 	static std::string getFontFile(int font);
 	static std::string getPawModeStr(Paw paw);
 
@@ -64,4 +66,6 @@ private:
 	CCSprite* m_decoSpr;
 	CCSprite* m_bgSpr;
 	Label* m_bgLabel;
+
+	CCSize m_tempWinSize;
 };

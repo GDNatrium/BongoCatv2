@@ -18,6 +18,7 @@
 - Settings menu visuals.  
 - Counter label to resize every click.  
 - Changelog visuals.  
+- Repositioning on screen resolution changes.
 
 ### <cr>Fixed</c>
 - Some fonts overflowing.  
