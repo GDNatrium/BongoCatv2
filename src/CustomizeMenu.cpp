@@ -21,7 +21,7 @@ bool CustomizeMenu::init() {
 
     auto menu = m_mainLayer->getChildByType<CCMenu>();
 
-    rebuildScroll(Pages::Cats);
+    rebuildScroll();
 
     auto bg = CCLayerColor::create(ccc4(0,0,0,50), 300, 200);
     bg->ignoreAnchorPointForPosition(false);
@@ -50,7 +50,7 @@ bool CustomizeMenu::init() {
                 }
 
                 m_page = static_cast<Pages>(i);
-                rebuildScroll(m_page);
+                rebuildScroll();
             }
         );
 
@@ -68,7 +68,7 @@ bool CustomizeMenu::init() {
         auto children = pageMenu->getChildrenExt<Toggler>();
         for(auto btn : children) btn->setToggled(btn->getTag() == static_cast<int>(m_page));
 
-        rebuildScroll(m_page);
+        rebuildScroll();
     }), Anchor::Left, ccp(-30, 0));
 
     auto nextPageSpr = CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
@@ -79,7 +79,7 @@ bool CustomizeMenu::init() {
         auto children = pageMenu->getChildrenExt<Toggler>();
         for(auto btn : children) btn->setToggled(btn->getTag() == static_cast<int>(m_page));
 
-        rebuildScroll(m_page);
+        rebuildScroll();
     }), Anchor::Right, ccp(30, 0));
 
     menu->addChildAtPosition(Button::createWithSpriteFrameName("GJ_optionsBtn02_001.png", [this](auto*) {
@@ -114,8 +114,8 @@ bool CustomizeMenu::init() {
     return true;
 }
 
-ScrollLayer* CustomizeMenu::createScroll(Pages page) {
-    auto items = m_designs[static_cast<int>(page)];
+ScrollLayer* CustomizeMenu::createScroll() {
+    auto items = m_designs[static_cast<int>(m_page)];
 
     auto scroll = ScrollLayer::create({ 295, 195 });
     scroll->m_contentLayer->setLayout(
@@ -203,7 +203,7 @@ ScrollLayer* CustomizeMenu::createScroll(Pages page) {
             }
         });
 
-        if(page != Pages::Cats) {
+        if(m_page != Pages::Cats) {
             auto defaultSpr = CCSprite::createWithSpriteFrameName("locked.png"_spr);
             defaultSpr->setZOrder(-1);
             btn->addChildAtPosition(defaultSpr, Anchor::Center);
@@ -226,11 +226,11 @@ ScrollLayer* CustomizeMenu::createScroll(Pages page) {
     return scroll;
 }
 
-void CustomizeMenu::rebuildScroll(Pages page) {
+void CustomizeMenu::rebuildScroll() {
     if(auto scroll = m_mainLayer->getChildByType<ScrollLayer>()) scroll->removeFromParentAndCleanup(true);
     if(auto scrollbar = m_mainLayer->getChildByType<Scrollbar>()) scrollbar->removeFromParentAndCleanup(true);
 
-    auto scroll = createScroll(page);
+    auto scroll = createScroll();
     scroll->setZOrder(1);
     m_mainLayer->addChildAtPosition(scroll, Anchor::Center, { 0, -13 });
 

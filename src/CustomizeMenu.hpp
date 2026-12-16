@@ -18,13 +18,13 @@ public:
 
 protected:
 	bool init();
-	ScrollLayer* createScroll(Pages page);
+	ScrollLayer* createScroll();
 
 private:
 	BongoCat* m_cat;
 	Pages m_page = Pages::Cats;
 
-	void rebuildScroll(Pages page);
+	void rebuildScroll();
 
 	struct DesignData {
 		std::vector<std::string> designs;

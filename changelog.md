@@ -47,7 +47,7 @@
 - Counter settings.  
 
 ### <co>Removed</c>
-- The unlock system. This means all items are now unlocked by default.  
+- The unlock system.  
 
 ### <cr>Fixed</c>
 - Popups appearing behind others.  
